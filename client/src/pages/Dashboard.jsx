@@ -2,6 +2,7 @@
 import { Link, useNavigate } from "react-router-dom";
 import { useEffect, useState } from "react";
 import "../App.css";
+import API_BASE_URL from "../config";
 
 function Dashboard() {
   const navigate = useNavigate();
@@ -26,7 +27,8 @@ function Dashboard() {
       try {
         // 1. Verify logged-in user
         const userResponse = await fetch(
-          "http://localhost:5001/api/auth/me",
+         `${API_BASE_URL}/api/auth/me`,
+
           {
             headers: {
               Authorization: `Bearer ${token}`,
@@ -50,7 +52,7 @@ function Dashboard() {
 
         // 2. Fetch TimeDrops created by logged-in user
         const dropsResponse = await fetch(
-          "http://localhost:5001/api/timedrops",
+         `${API_BASE_URL}/api/timedrops` ,
           {
             headers: {
               Authorization: `Bearer ${token}`,
@@ -68,7 +70,7 @@ function Dashboard() {
 
         // 3. Fetch TimeDrops received by logged-in user
         const receivedResponse = await fetch(
-          "http://localhost:5001/api/timedrops/received/all",
+          `${API_BASE_URL}/api/timedrops/received/all`,
           {
             headers: {
               Authorization: `Bearer ${token}`,

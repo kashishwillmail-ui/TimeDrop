@@ -1,5 +1,7 @@
+
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
+import API_BASE_URL from "../config";
 
 function Signup() {
   const navigate = useNavigate();
@@ -11,6 +13,7 @@ function Signup() {
   });
 
   const [message, setMessage] = useState("");
+  const [loading, setLoading] = useState(false);
 
   const handleChange = (e) => {
     setFormData({
@@ -22,11 +25,12 @@ function Signup() {
   const handleSubmit = async (e) => {
     e.preventDefault();
 
+    setLoading(true);
     setMessage("Creating your account...");
 
     try {
       const response = await fetch(
-        "http://localhost:5001/api/auth/signup",
+        `${API_BASE_URL}/api/auth/signup`,
         {
           method: "POST",
           headers: {
@@ -45,11 +49,15 @@ function Signup() {
           navigate("/login");
         }, 1000);
       } else {
-        setMessage(data.message || "Something went wrong");
+        setMessage(
+          data.message || "Something went wrong"
+        );
       }
     } catch (error) {
       console.error(error);
       setMessage("Cannot connect to server");
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -64,7 +72,9 @@ function Signup() {
       <div className="auth-card">
         <div className="auth-icon">✨</div>
 
-        <p className="auth-label">BEGIN YOUR TIMELINE</p>
+        <p className="auth-label">
+          BEGIN YOUR TIMELINE
+        </p>
 
         <h1>Create your TimeDrop.</h1>
 
@@ -113,13 +123,24 @@ function Signup() {
             />
           </div>
 
-          <button type="submit" className="auth-button">
-            Create my account →
+          <button
+            type="submit"
+            className="auth-button"
+            disabled={loading}
+          >
+            {loading
+              ? "Creating account..."
+              : "Create my account →"}
           </button>
         </form>
 
         {message && (
-          <p style={{ textAlign: "center", marginTop: "16px" }}>
+          <p
+            style={{
+              textAlign: "center",
+              marginTop: "16px",
+            }}
+          >
             {message}
           </p>
         )}

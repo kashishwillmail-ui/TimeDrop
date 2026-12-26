@@ -1,5 +1,7 @@
+
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
+import API_BASE_URL from "../config";
 
 function Login() {
   const navigate = useNavigate();
@@ -10,6 +12,7 @@ function Login() {
   });
 
   const [message, setMessage] = useState("");
+  const [loading, setLoading] = useState(false);
 
   const handleChange = (e) => {
     setFormData({
@@ -20,11 +23,12 @@ function Login() {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    setLoading(true);
     setMessage("Opening your timeline...");
 
     try {
       const response = await fetch(
-        "http://localhost:5001/api/auth/login",
+        `${API_BASE_URL}/api/auth/login`,
         {
           method: "POST",
           headers: {
@@ -38,7 +42,10 @@ function Login() {
 
       if (response.ok) {
         localStorage.setItem("token", data.token);
-        localStorage.setItem("user", JSON.stringify(data.user));
+        localStorage.setItem(
+          "user",
+          JSON.stringify(data.user)
+        );
 
         setMessage("Login successful ✨");
 
@@ -51,6 +58,8 @@ function Login() {
     } catch (error) {
       console.error(error);
       setMessage("Cannot connect to server");
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -76,7 +85,6 @@ function Login() {
         <form onSubmit={handleSubmit}>
           <div className="form-group">
             <label>Email address</label>
-
             <input
               type="email"
               name="email"
@@ -89,7 +97,6 @@ function Login() {
 
           <div className="form-group">
             <label>Password</label>
-
             <input
               type="password"
               name="password"
@@ -100,8 +107,12 @@ function Login() {
             />
           </div>
 
-          <button type="submit" className="auth-button">
-            Enter TimeDrop →
+          <button
+            type="submit"
+            className="auth-button"
+            disabled={loading}
+          >
+            {loading ? "Please wait..." : "Enter TimeDrop →"}
           </button>
         </form>
 

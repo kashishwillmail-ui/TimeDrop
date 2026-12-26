@@ -2,6 +2,7 @@
 import { Link, useNavigate } from "react-router-dom";
 import { useRef, useState } from "react";
 import "../App.css";
+import API_BASE_URL from "../config";
 
 function CreateTimeDrop() {
   const navigate = useNavigate();
@@ -201,7 +202,7 @@ function CreateTimeDrop() {
       }
 
       const response = await fetch(
-        "http://localhost:5001/api/timedrops",
+        `${API_BASE_URL}/api/timedrops`,
         {
           method: "POST",
 

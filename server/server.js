@@ -1,3 +1,4 @@
+
 const express = require("express");
 const cors = require("cors");
 const mongoose = require("mongoose");
@@ -7,28 +8,37 @@ require("dotenv").config();
 const authRoutes = require("./routes/authRoutes");
 const timeDropRoutes = require("./routes/timeDropRoutes");
 
-const {
-  transporter,
-} = require("./utils/emailService");
+const { transporter } = require("./utils/emailService");
 
 const app = express();
 
 /* ================================
-   MIDDLEWARE
+   CORS CONFIGURATION
 ================================ */
 
-app.use(cors());
-app.use(express.json());
+const allowedOrigins = [
+  "http://localhost:5173",
+  process.env.FRONTEND_URL,
+].filter(Boolean);
 
 app.use(
-  "/uploads",
-  express.static(
-    path.join(__dirname, "uploads")
-  )
+  cors({
+    origin: (origin, callback) => {
+      if (!origin || allowedOrigins.includes(origin)) {
+        return callback(null, true);
+      }
+
+      return callback(new Error("Not allowed by CORS"));
+    },
+    methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+    allowedHeaders: ["Content-Type", "Authorization"],
+  })
 );
 
+app.use(express.json());
+
 /* ================================
-   DATABASE
+   DATABASE CONNECTION
 ================================ */
 
 mongoose
@@ -37,9 +47,7 @@ mongoose
     console.log("MongoDB Connected ✅");
   })
   .catch((error) => {
-    console.error(
-      "MongoDB connection failed ❌"
-    );
+    console.error("MongoDB connection failed ❌");
     console.error(error.message);
   });
 
@@ -55,11 +63,7 @@ app.get("/direct-test", (req, res) => {
 });
 
 app.use("/api/auth", authRoutes);
-
-app.use(
-  "/api/timedrops",
-  timeDropRoutes
-);
+app.use("/api/timedrops", timeDropRoutes);
 
 app.get("/", (req, res) => {
   res.json({
@@ -69,28 +73,32 @@ app.get("/", (req, res) => {
 });
 
 /* ================================
+   ERROR HANDLER
+================================ */
+
+app.use((error, req, res, next) => {
+  console.error("Server error:", error.message);
+
+  res.status(500).json({
+    success: false,
+    message: "Something went wrong on the server",
+  });
+});
+
+/* ================================
    START SERVER
 ================================ */
 
-const PORT =
-  process.env.PORT || 5001;
+const PORT = process.env.PORT || 5001;
 
 app.listen(PORT, async () => {
-  console.log(
-    `TimeDrop server running on port ${PORT}`
-  );
+  console.log(`TimeDrop server running on port ${PORT}`);
 
   try {
     await transporter.verify();
-
-    console.log(
-      "Email service connected ✅"
-    );
+    console.log("Email service connected ✅");
   } catch (error) {
-    console.error(
-      "Email service connection failed ❌"
-    );
-
+    console.error("Email service connection failed ❌");
     console.error(error.message);
   }
 });

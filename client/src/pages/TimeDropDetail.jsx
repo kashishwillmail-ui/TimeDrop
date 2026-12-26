@@ -1,5 +1,7 @@
+
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { useEffect, useState } from "react";
+import API_BASE_URL from "../config";
 import "../App.css";
 
 function TimeDropDetail() {
@@ -13,23 +15,26 @@ function TimeDropDetail() {
   const [countdown, setCountdown] = useState("");
 
   const token = localStorage.getItem("token");
+
+  // Enable browser notifications
   const enableNotifications = async () => {
-  if (!("Notification" in window)) {
-    alert("Notifications are not supported in this browser.");
-    return;
-  }
+    if (!("Notification" in window)) {
+      alert("Notifications are not supported in this browser.");
+      return;
+    }
 
-  const permission = await Notification.requestPermission();
+    const permission = await Notification.requestPermission();
 
-  if (permission === "granted") {
-    new Notification("TimeDrop notifications enabled 🔔", {
-      body: "We'll notify you when your TimeDrop is ready.",
-    });
-  } else {
-    alert("Notification permission was not allowed.");
-  }
-};
+    if (permission === "granted") {
+      new Notification("TimeDrop notifications enabled 🔔", {
+        body: "We'll notify you when your TimeDrop is ready.",
+      });
+    } else {
+      alert("Notification permission was not allowed.");
+    }
+  };
 
+  // Fetch TimeDrop from LIVE backend
   const fetchDrop = async () => {
     if (!token) {
       navigate("/login");
@@ -38,7 +43,7 @@ function TimeDropDetail() {
 
     try {
       const response = await fetch(
-        `http://localhost:5001/api/timedrops/${id}`,
+        `${API_BASE_URL}/api/timedrops/${id}`,
         {
           headers: {
             Authorization: `Bearer ${token}`,
@@ -62,6 +67,7 @@ function TimeDropDetail() {
 
       setDrop(data.timeDrop);
       setUnlocked(data.unlocked);
+      setError("");
     } catch (error) {
       console.error(error);
       setError("Cannot connect to server");
@@ -74,29 +80,36 @@ function TimeDropDetail() {
     fetchDrop();
   }, [id]);
 
+  // Countdown timer
   useEffect(() => {
     if (!drop || unlocked) return;
+
+    let hasRefreshed = false;
 
     const updateCountdown = () => {
       const difference =
         new Date(drop.unlockAt).getTime() - Date.now();
 
-     if (difference <= 0) {
-  setCountdown("Unlocking... ✨");
+      if (difference <= 0) {
+        setCountdown("Unlocking... ✨");
 
-  if (
-    "Notification" in window &&
-    Notification.permission === "granted"
-  ) {
-    new Notification("⏳ Your TimeDrop has arrived!", {
-      body: `${drop.title} is now ready to open ✨`,
-    });
-  }
+        if (!hasRefreshed) {
+          hasRefreshed = true;
 
-  fetchDrop();
-  return;
-} 
-      
+          if (
+            "Notification" in window &&
+            Notification.permission === "granted"
+          ) {
+            new Notification("⏳ Your TimeDrop has arrived!", {
+              body: `${drop.title} is now ready to open ✨`,
+            });
+          }
+
+          fetchDrop();
+        }
+
+        return;
+      }
 
       const days = Math.floor(
         difference / (1000 * 60 * 60 * 24)
@@ -126,6 +139,7 @@ function TimeDropDetail() {
     return () => clearInterval(interval);
   }, [drop, unlocked]);
 
+  // Format date
   const formatDate = (date) =>
     new Date(date).toLocaleString("en-IN", {
       day: "numeric",
@@ -180,7 +194,9 @@ function TimeDropDetail() {
           <>
             <div style={{ fontSize: "60px" }}>🔒</div>
 
-            <p className="dashboard-label">SEALED IN TIME</p>
+            <p className="dashboard-label">
+              SEALED IN TIME
+            </p>
 
             <h1>{drop.title}</h1>
 
@@ -196,28 +212,27 @@ function TimeDropDetail() {
             >
               <p>Time remaining</p>
 
-              <strong>
-    {countdown}
-  </strong>
+              <strong>{countdown}</strong>
+
               <p>
-                Unlocks on <strong>{formatDate(drop.unlockAt)}</strong>
+                Unlocks on{" "}
+                <strong>{formatDate(drop.unlockAt)}</strong>
               </p>
             </div>
-        
 
-<button
-  type="button"
-  onClick={enableNotifications}
-  className="new-drop-btn"
-  style={{ marginBottom: "25px" }}
->
-  🔔 Enable notifications
-</button>
+            <button
+              type="button"
+              onClick={enableNotifications}
+              className="new-drop-btn"
+              style={{ marginBottom: "25px" }}
+            >
+              🔔 Enable notifications
+            </button>
 
-<p>
-  🔐 The message itself has not been sent to your
-  browser yet.
-</p>
+            <p>
+              🔐 The message itself has not been sent to your
+              browser yet.
+            </p>
           </>
         ) : (
           <>
@@ -247,8 +262,8 @@ function TimeDropDetail() {
               </span>
 
               <h2 style={{ marginTop: "25px" }}>
-  A TimeDrop from {drop.sender?.name || "Someone"}
-</h2>
+                A TimeDrop from {drop.sender?.name || "Someone"}
+              </h2>
 
               <p
                 style={{
@@ -259,18 +274,19 @@ function TimeDropDetail() {
               >
                 {drop.message}
               </p>
-             {drop.voiceNote && (
-  <div className="voice-note-player">
-    <p>🎙️ A voice from the past</p>
 
-    <audio
-      controls
-      src={`http://localhost:5001${drop.voiceNote}`}
-    >
-      Your browser does not support audio playback.
-    </audio>
-  </div>
-)} 
+              {drop.voiceNote && (
+                <div className="voice-note-player">
+                  <p>🎙️ A voice from the past</p>
+
+                  <audio
+                    controls
+                    src={`${API_BASE_URL}${drop.voiceNote}`}
+                  >
+                    Your browser does not support audio playback.
+                  </audio>
+                </div>
+              )}
             </div>
 
             <Link to="/dashboard" className="new-drop-btn">
