@@ -1,0 +1,16 @@
+# Dependencies
+node_modules/
+
+# Secret credentials
+.env
+.env.*
+!.env.example
+
+# Private voice recordings
+/server/uploads/
+
+# Build files
+dist/
+
+# Mac files
+.DS_Store
