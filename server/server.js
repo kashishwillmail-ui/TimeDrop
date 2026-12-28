@@ -8,7 +8,7 @@ require("dotenv").config();
 const authRoutes = require("./routes/authRoutes");
 const timeDropRoutes = require("./routes/timeDropRoutes");
 
-const { transporter } = require("./utils/emailService");
+
 
 const app = express();
 
@@ -94,11 +94,5 @@ const PORT = process.env.PORT || 5001;
 app.listen(PORT, async () => {
   console.log(`TimeDrop server running on port ${PORT}`);
 
-  try {
-    await transporter.verify();
-    console.log("Email service connected ✅");
-  } catch (error) {
-    console.error("Email service connection failed ❌");
-    console.error(error.message);
-  }
+  
 });

@@ -1,23 +1,6 @@
-const nodemailer = require("nodemailer");
+const { Resend } = require("resend");
 
-/* =================================
-   GMAIL SMTP CONNECTION
-================================= */
-
-const transporter = nodemailer.createTransport({
-  host: "smtp.gmail.com",
-  port: 587,
-  secure: false,
-
-  auth: {
-    user: process.env.EMAIL_USER,
-    pass: process.env.EMAIL_APP_PASSWORD,
-  },
-
-  connectionTimeout: 20000,
-  greetingTimeout: 20000,
-  socketTimeout: 30000,
-});
+const resend = new Resend(process.env.RESEND_API_KEY);
 
 /* =================================
    SEND TIMEDROP EMAIL
@@ -29,18 +12,14 @@ const sendTimeDropEmail = async ({
   title,
   unlockAt,
 }) => {
-  const formattedDate = new Date(
-    unlockAt
-  ).toLocaleString("en-IN", {
+  const formattedDate = new Date(unlockAt).toLocaleString("en-IN", {
     dateStyle: "medium",
     timeStyle: "short",
   });
 
-  const mailOptions = {
-    from: `"TimeDrop ⏳" <${process.env.EMAIL_USER}>`,
-
+  const { data, error } = await resend.emails.send({
+    from: "TimeDrop <onboarding@resend.dev>",
     to: recipientEmail,
-
     subject: "💌 Someone sent you a TimeDrop!",
 
     html: `
@@ -76,9 +55,7 @@ const sendTimeDropEmail = async ({
             border-radius: 12px;
           "
         >
-          <p>
-            <strong>✨ TimeDrop</strong>
-          </p>
+          <p><strong>✨ TimeDrop</strong></p>
 
           <p>${title}</p>
 
@@ -107,21 +84,18 @@ const sendTimeDropEmail = async ({
         </p>
       </div>
     `,
-  };
+  });
 
-  const info = await transporter.sendMail(
-    mailOptions
-  );
+  if (error) {
+    console.error("Resend email error:", error);
+    throw new Error(error.message);
+  }
 
-  console.log(
-    "Email sent:",
-    info.messageId
-  );
+  console.log("Email sent:", data.id);
 
-  return info;
+  return data;
 };
 
 module.exports = {
-  transporter,
   sendTimeDropEmail,
 };
